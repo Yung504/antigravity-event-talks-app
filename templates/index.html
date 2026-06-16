@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Radar | Live GCP Updates</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- Background glow elements for rich aesthetic -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+    
+    <div class="app-container">
+        <!-- Header -->
+        <header class="glass-header">
+            <div class="logo-area">
+                <div class="gcp-logo-glow">
+                    <i class="fa-solid fa-database logo-icon"></i>
+                </div>
+                <div class="title-meta">
+                    <h1>BigQuery Release Radar</h1>
+                    <p class="subtitle">Live tracking of Google Cloud BigQuery updates & features</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button id="refresh-btn" class="btn btn-primary" title="Refresh updates">
+                    <i id="refresh-icon" class="fa-solid fa-arrows-rotate"></i>
+                    <span>Refresh Feed</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Filters and search toolbar -->
+        <section class="toolbar-area glass-card">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="search-input" placeholder="Search keywords, features, tools..." autocomplete="off">
+                <button id="clear-search" class="clear-btn hidden" title="Clear search">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="filter-categories-container">
+                <span class="filter-label">Filter by:</span>
+                <div class="filter-group" id="category-filters">
+                    <button class="filter-btn active" data-category="all">All</button>
+                    <button class="filter-btn" data-category="feature">
+                        <span class="dot dot-feature"></span>Features
+                    </button>
+                    <button class="filter-btn" data-category="change">
+                        <span class="dot dot-change"></span>Changes
+                    </button>
+                    <button class="filter-btn" data-category="announcement">
+                        <span class="dot dot-announcement"></span>Announcements
+                    </button>
+                    <button class="filter-btn" data-category="breaking">
+                        <span class="dot dot-breaking"></span>Breaking
+                    </button>
+                    <button class="filter-btn" data-category="issue">
+                        <span class="dot dot-issue"></span>Issues
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Loading State -->
+            <div id="loader" class="loader-container">
+                <div class="spinner"></div>
+                <p>Retrieving Google Cloud feed...</p>
+            </div>
+
+            <!-- Error State -->
+            <div id="error-container" class="error-container glass-card hidden">
+                <i class="fa-solid fa-triangle-exclamation error-icon"></i>
+                <h3>Oops! Something went wrong</h3>
+                <p id="error-message">Could not fetch release notes at this time.</p>
+                <button id="retry-btn" class="btn btn-secondary">Try Again</button>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="empty-state glass-card hidden">
+                <i class="fa-solid fa-filter-circle-xmark empty-icon"></i>
+                <h3>No updates found</h3>
+                <p>Try adjusting your search query or switching filters to find what you're looking for.</p>
+            </div>
+
+            <!-- Release Notes Grid -->
+            <div id="release-notes-grid" class="notes-grid"></div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>Data sourced automatically from the <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener noreferrer">BigQuery RSS Feed <i class="fa-solid fa-arrow-up-right-from-square"></i></a></p>
+            <p class="copyright">&copy; 2026 BigQuery Release Radar. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <!-- Twitter/X Share Modal -->
+    <div id="tweet-modal" class="modal-overlay hidden">
+        <div class="modal-content glass-card animate-in">
+            <div class="modal-header">
+                <h2><i class="fa-brands fa-x-twitter"></i> Share Update on X</h2>
+                <button id="close-modal-btn" class="close-btn" title="Close dialog">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="draft-container">
+                    <label for="tweet-textarea">Customize your post:</label>
+                    <textarea id="tweet-textarea" rows="6" maxlength="280"></textarea>
+                    
+                    <div class="textarea-footer">
+                        <span id="char-counter" class="char-counter">0 / 280</span>
+                    </div>
+                </div>
+                
+                <div class="tweet-preview-section">
+                    <div class="preview-title">Visual Preview</div>
+                    <div class="x-tweet-preview">
+                        <div class="x-avatar">
+                            <i class="fa-solid fa-user"></i>
+                        </div>
+                        <div class="x-content">
+                            <div class="x-user-meta">
+                                <span class="x-display-name">Developer</span>
+                                <span class="x-username">@gcp_tracker</span>
+                                <span class="x-dot">&middot;</span>
+                                <span class="x-time">Just now</span>
+                            </div>
+                            <div id="tweet-preview-text" class="x-tweet-text"></div>
+                            <div class="x-card-preview">
+                                <div class="x-card-icon">
+                                    <i class="fa-solid fa-database"></i>
+                                </div>
+                                <div class="x-card-details">
+                                    <div class="x-card-domain">docs.cloud.google.com</div>
+                                    <div class="x-card-title">BigQuery Release Notes</div>
+                                    <div class="x-card-desc">Google Cloud BigQuery release updates and product notes feed.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="cancel-tweet-btn" class="btn btn-secondary">Cancel</button>
+                <button id="post-tweet-btn" class="btn btn-x-twitter">
+                    <i class="fa-brands fa-x-twitter"></i> Post to X
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
